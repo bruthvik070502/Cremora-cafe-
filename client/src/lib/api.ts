@@ -1,4 +1,16 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const DEFAULT_PROD_API = 'https://cremora-api.onrender.com';
+
+function resolveApiBase(): string {
+  const configured =
+    process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_SOCKET_URL;
+  if (configured && !configured.includes('example.com')) {
+    return configured.replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    return DEFAULT_PROD_API;
+  }
+  return 'http://localhost:4000';
+}
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -34,10 +46,11 @@ export async function apiFetch<T>(
 
   const method = (init.method ?? 'GET').toUpperCase();
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    const apiBase = resolveApiBase();
     let csrf = readCookie('cremora_csrf');
     if (!csrf && typeof window !== 'undefined') {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/csrf-token`, { credentials: 'include' });
+        const res = await fetch(`${apiBase}/api/v1/csrf-token`, { credentials: 'include' });
         if (res.ok) {
           const json = (await res.json()) as { data?: { csrfToken?: string } };
           csrf = json.data?.csrfToken ?? readCookie('cremora_csrf');
@@ -51,14 +64,15 @@ export async function apiFetch<T>(
     }
   }
 
-  const response = await fetch(`${API_BASE}/api/v1${path}`, {
+  const apiBase = resolveApiBase();
+  const response = await fetch(`${apiBase}/api/v1${path}`, {
     ...init,
     headers,
     credentials: 'include',
   });
 
   if (response.status === 401 && retryRefresh && !path.startsWith('/auth/')) {
-    const refreshed = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
+    const refreshed = await fetch(`${apiBase}/api/v1/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'x-csrf-token': readCookie('cremora_csrf') ?? '' },
@@ -86,5 +100,5 @@ export async function apiFetch<T>(
 }
 
 export function getApiBase(): string {
-  return API_BASE;
+  return resolveApiBase();
 }

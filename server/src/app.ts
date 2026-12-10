@@ -22,7 +22,7 @@ export function createApp(): Express {
   const app = express();
 
   const allowedOrigins = env.CORS_ORIGIN.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
   app.disable('x-powered-by');
@@ -30,11 +30,23 @@ export function createApp(): Express {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin) {
           callback(null, true);
           return;
         }
-        callback(new Error('CORS origin not allowed'));
+        const cleanOrigin = origin.replace(/\/+$/, '');
+        const isAllowed =
+          allowedOrigins.includes('*') ||
+          allowedOrigins.includes(cleanOrigin) ||
+          allowedOrigins.some(
+            (pattern) =>
+              pattern.startsWith('*.') && cleanOrigin.endsWith(pattern.slice(1)),
+          );
+        if (isAllowed) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error(`CORS origin not allowed: ${cleanOrigin}`));
       },
       credentials: true,
     }),

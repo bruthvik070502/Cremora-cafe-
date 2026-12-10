@@ -15,12 +15,25 @@ async function bootstrap(): Promise<void> {
   const server = http.createServer(app);
 
   const allowedOrigins = env.CORS_ORIGIN.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
   const io = new SocketIOServer(server, {
     cors: {
-      origin: allowedOrigins,
+      origin(origin, callback) {
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        const clean = origin.replace(/\/+$/, '');
+        const ok =
+          allowedOrigins.includes('*') ||
+          allowedOrigins.includes(clean) ||
+          allowedOrigins.some(
+            (pattern) => pattern.startsWith('*.') && clean.endsWith(pattern.slice(1)),
+          );
+        callback(ok ? null : new Error('Socket CORS not allowed'), ok);
+      },
       credentials: true,
     },
   });

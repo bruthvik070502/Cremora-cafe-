@@ -10,7 +10,7 @@ export function issueCsrfCookie(res: Response): string {
   const token = crypto.randomBytes(24).toString('hex');
   res.cookie(CSRF_COOKIE_NAME, token, {
     httpOnly: false,
-    sameSite: 'lax',
+    sameSite: env.COOKIE_SECURE ? 'none' : 'lax',
     secure: env.COOKIE_SECURE,
     path: '/',
     maxAge: 24 * 60 * 60 * 1000,

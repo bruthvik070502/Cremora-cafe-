@@ -41,16 +41,17 @@ function sanitizeUser(user: UserRecord) {
 }
 
 function setAuthCookies(res: Response, accessToken: string, refreshToken: string): void {
+  const sameSite: 'none' | 'lax' = env.COOKIE_SECURE ? 'none' : 'lax';
   res.cookie('cremora_access', accessToken, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite,
     secure: env.COOKIE_SECURE,
     path: '/',
     maxAge: 15 * 60 * 1000,
   });
   res.cookie('cremora_refresh', refreshToken, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite,
     secure: env.COOKIE_SECURE,
     path: '/api/v1/auth',
     maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -59,8 +60,9 @@ function setAuthCookies(res: Response, accessToken: string, refreshToken: string
 }
 
 function clearAuthCookies(res: Response): void {
-  res.clearCookie('cremora_access', { path: '/' });
-  res.clearCookie('cremora_refresh', { path: '/api/v1/auth' });
+  const sameSite: 'none' | 'lax' = env.COOKIE_SECURE ? 'none' : 'lax';
+  res.clearCookie('cremora_access', { path: '/', sameSite, secure: env.COOKIE_SECURE });
+  res.clearCookie('cremora_refresh', { path: '/api/v1/auth', sameSite, secure: env.COOKIE_SECURE });
 }
 
 const registerSchema = z.object({

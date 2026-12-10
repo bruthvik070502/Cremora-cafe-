@@ -12,7 +12,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 20_000,
-            retry: 1,
+            retry: 3,
+            retryDelay: (attempt) => Math.min(4000, 1000 * (attempt + 1)),
           },
         },
       }),
