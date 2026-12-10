@@ -3,10 +3,12 @@ services:
     name: cremora-api
     runtime: node
     plan: free
-    buildCommand: npm install --workspace=server && npm run build --workspace=server
+    buildCommand: npm install --workspace=server --include=dev && npm run build --workspace=server
     startCommand: npm run start --workspace=server
     healthCheckPath: /api/v1/health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: NODE_ENV
         value: production
       - key: PORT
